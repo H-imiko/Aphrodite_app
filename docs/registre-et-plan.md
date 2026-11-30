@@ -303,3 +303,16 @@ Autres points trouvés pendant le même audit :
   (l'équivalent de `makemessages`) et `tools/compiler_catalogues.py` compile
   les `.po` en `.mo` et refuse un catalogue incomplet. Les `.mo` sont
   versionnés : le serveur n'a rien à compiler. 11 tests dans `LangueTests`.
+
+### Hôtes autorisés en développement — 30 novembre 2026
+
+- **Symptôme** : une fois `DJANGO_ALLOWED_HOSTS` réglé sur l'IP du téléphone
+  (`192.168.1.20`), ouvrir `http://127.0.0.1:8000/` sur l'ordinateur renvoyait
+  `DisallowedHost` : Django n'ajoute `localhost` et `127.0.0.1` que lorsque la
+  liste est vide, pas quand elle contient déjà un hôte.
+- **Correctif** : avec `DJANGO_DEBUG=1`, `localhost`, `.localhost`,
+  `127.0.0.1` et `[::1]` sont toujours ajoutés à la liste. Une seule commande
+  sert donc l'ordinateur et le téléphone. En production (`DJANGO_DEBUG=0`), la
+  liste reste strictement explicite : aucun hôte n'est ajouté.
+- **Vérification** : 2 tests `HotesAutorisesTests` (`config/tests.py`), suite
+  complète 230 tests, `check --deploy` propre. README précisé.

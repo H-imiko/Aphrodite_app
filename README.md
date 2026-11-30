@@ -50,7 +50,8 @@ DJANGO_ALLOWED_HOSTS="192.168.1.20" python manage.py runserver 0.0.0.0:8000
 ```
 
 Puis, sur le téléphone : `http://192.168.1.20:8000` (cette adresse, pas
-`127.0.0.1`). Au premier lancement, Windows demande d'autoriser Python dans le
+`127.0.0.1`). En développement, `127.0.0.1` et `localhost` restent acceptés :
+l'ordinateur peut continuer à ouvrir `http://127.0.0.1:8000/`. Au premier lancement, Windows demande d'autoriser Python dans le
 pare-feu : accepter pour les réseaux privés, sinon le téléphone n'atteint rien.
 
 ### Derrière un vrai domaine (nginx, tunnel)

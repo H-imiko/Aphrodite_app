@@ -60,7 +60,14 @@ if not SECRET_KEY:
 # En ligne, la liste doit etre explicite, sinon on prefere refuser de demarrer
 # plutot que de servir n'importe quel domaine.
 ALLOWED_HOSTS = _liste("DJANGO_ALLOWED_HOSTS")
-if not DEBUG and not ALLOWED_HOSTS:
+if DEBUG:
+    # En developpement, 127.0.0.1 et localhost restent joignables meme quand
+    # DJANGO_ALLOWED_HOSTS sert a autoriser l'IP du telephone : sinon ouvrir
+    # http://127.0.0.1:8000/ sur l'ordinateur renvoie DisallowedHost.
+    for hote in ("localhost", ".localhost", "127.0.0.1", "[::1]"):
+        if hote not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(hote)
+elif not ALLOWED_HOSTS:
     raise ImproperlyConfigured(
         "DJANGO_ALLOWED_HOSTS est obligatoire quand DJANGO_DEBUG=0 "
         '(exemple : DJANGO_ALLOWED_HOSTS="aphrodite.example.com,www.aphrodite.example.com").'
