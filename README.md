@@ -34,15 +34,28 @@ python manage.py runserver
 Puis ouvrir http://127.0.0.1:8000/ dans le navigateur.
 
 Sans rien configurer, l'application n'accepte que `localhost` et `127.0.0.1`.
-Pour la tester depuis un téléphone sur le même Wi-Fi, ou depuis un nom de
-domaine :
+
+### Depuis un téléphone, sur le même Wi-Fi
+
+Remplace `192.168.1.20` par l'adresse IPv4 de ton ordinateur : sous Windows,
+`ipconfig` puis la ligne « Adresse IPv4 » de ta carte Wi-Fi ; sous Mac,
+`ipconfig getifaddr en0`. Le téléphone doit être sur le même Wi-Fi.
 
 ```bash
 # Windows (cmd) : set VAR=valeur    |  PowerShell : $env:VAR="valeur"
 DJANGO_ALLOWED_HOSTS="192.168.1.20" python manage.py runserver 0.0.0.0:8000
 ```
 
-Si les formulaires renvoient une erreur 403 « CSRF », ajoute aussi le domaine :
+Puis, sur le téléphone : `http://192.168.1.20:8000` (cette adresse, pas
+`127.0.0.1`). Au premier lancement, Windows demande d'autoriser Python dans le
+pare-feu : accepter pour les réseaux privés, sinon le téléphone n'atteint rien.
+
+### Derrière un vrai domaine (nginx, tunnel)
+
+`aphrodite.exemple.com` est un **exemple à remplacer par ton domaine réel** :
+c'est un nom qui n'existe pas, donc l'ouvrir depuis un téléphone ne mène nulle
+part. Cette variante sert quand un proxy ou un tunnel réécrit l'origine et que
+les formulaires renvoient une erreur 403 « CSRF » :
 
 ```bash
 DJANGO_ALLOWED_HOSTS="aphrodite.exemple.com" \
