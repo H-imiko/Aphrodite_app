@@ -39,7 +39,10 @@ Sans rien configurer, l'application n'accepte que `localhost` et `127.0.0.1`.
 
 Remplace `192.168.1.20` par l'adresse IPv4 de ton ordinateur : sous Windows,
 `ipconfig` puis la ligne « Adresse IPv4 » de ta carte Wi-Fi ; sous Mac,
-`ipconfig getifaddr en0`. Le téléphone doit être sur le même Wi-Fi.
+`ipconfig getifaddr en0` ; sous Ubuntu, `hostname -I` (prends l'adresse en
+`192.168.` ou `10.`, pas l'IPv6). Le téléphone doit être sur le même Wi-Fi.
+Sous Ubuntu, si `sudo ufw status` indique un pare-feu actif :
+`sudo ufw allow 8000/tcp` (à retirer ensuite avec `sudo ufw delete allow 8000/tcp`).
 
 ```bash
 # Windows (cmd) : set VAR=valeur    |  PowerShell : $env:VAR="valeur"
