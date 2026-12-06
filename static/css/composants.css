@@ -153,6 +153,16 @@ input[type=file] { padding: 9px; }
   .nav-avatar img, .nav-avatar span { width: 30px; height: 30px; }
 }
 
+@media (max-width: 420px) {
+  .nav { gap: 6px; }
+  .logo { font-size: .78rem; }
+  .nav nav { gap: 2px; }
+  .solde-nav { max-width: 84px; }
+  .nav-avatar img, .nav-avatar span { width: 28px; height: 28px; }
+  .ligne, .param-ligne { flex-wrap: wrap; }
+  .ligne > *, .param-ligne > * { min-width: 0; max-width: 100%; }
+}
+
 /* ===== Accessibilite : cibles tactiles, focus, etats ===== */
 .lien-evitement { position: absolute; left: -9999px; top: 0; z-index: 100;
   background: var(--neon); color: #fff; padding: 10px 16px;
@@ -172,3 +182,8 @@ input[type=file] { padding: 9px; }
 /* ===== Etiquettes des cartes ===== */
 .etiquettes { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .etiquettes .tag { margin-left: 0; }
+
+/* ===== Textes dynamiques ===== */
+strong, .pseudo, .ligne, .ligne-demande, .param-ligne {
+  overflow-wrap: anywhere;
+}
