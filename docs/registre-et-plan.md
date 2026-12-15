@@ -316,3 +316,17 @@ Autres points trouvés pendant le même audit :
   liste reste strictement explicite : aucun hôte n'est ajouté.
 - **Vérification** : 2 tests `HotesAutorisesTests` (`config/tests.py`), suite
   complète 230 tests, `check --deploy` propre. README précisé.
+
+### Test « Créateurs du mois » figé en novembre — 15 décembre 2026
+
+- **Symptôme** : la CI est rouge depuis le 6 décembre sur
+  `PageCreateursDuMoisTests.test_classement_par_cubis_encaisse`
+  (`IndexError` sur `podium[0]`). La page `/createurs/du-mois/` filtre sur le
+  mois courant ; le test datait ses ventes au 10 novembre 2026, donc le podium
+  restait vide en décembre. La faille est dans le test, pas dans la page.
+- **Correctif** : `apps/creators/tests.py` — la classe `PageCreateursDuMoisTests`
+  pose désormais `self.jour` au 15 du mois courant et date ses articles et
+  ventes avec cette valeur. Les tests de `primes_createurs` gardent leur mois
+  fixe (`2026-11`) puisqu'ils passent `--mois 2026-11` à la commande.
+- **Vérification** : 14 tests `apps.creators` OK, suite complète 230 tests OK,
+  `check --deploy` propre, aucune migration manquante.

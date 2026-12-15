@@ -174,6 +174,10 @@ class PageCreateursDuMoisTests(TestCase):
         self.mois_precedent = (
             timezone.localdate().replace(day=1) - timedelta(days=1)
         ).strftime("%Y-%m")
+        # La page filtre sur le mois courant : les ventes du test doivent
+        # tomber ce mois-ci, quel que soit le jour ou la suite tourne.
+        self.jour = timezone.localtime().replace(
+            day=15, hour=12, minute=0, second=0, microsecond=0)
 
     def page(self):
         return Client().get(self.reverse("createurs_du_mois"))
@@ -186,10 +190,10 @@ class PageCreateursDuMoisTests(TestCase):
 
     def test_classement_par_cubis_encaisse(self):
         for rang in range(5):
-            article(self.createur, titre=f"Vente {rang}")
-            article(self.autre, titre=f"Autre {rang}")
-        vente(self.createur, 100)
-        vente(self.autre, 300)
+            article(self.createur, jour=self.jour, titre=f"Vente {rang}")
+            article(self.autre, jour=self.jour, titre=f"Autre {rang}")
+        vente(self.createur, 100, jour=self.jour)
+        vente(self.autre, 300, jour=self.jour)
 
         reponse = self.page()
 
@@ -198,8 +202,8 @@ class PageCreateursDuMoisTests(TestCase):
 
     def test_divinite_absente_du_podium(self):
         for rang in range(5):
-            article(self.divinite, titre=f"Officiel {rang}")
-        vente(self.divinite, 900)
+            article(self.divinite, jour=self.jour, titre=f"Officiel {rang}")
+        vente(self.divinite, 900, jour=self.jour)
 
         reponse = self.page()
 
