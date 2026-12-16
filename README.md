@@ -80,9 +80,10 @@ cp .env.example .env      # Windows : copy .env.example .env
 acceptes et, si besoin, la base de donnees. Une variable definie dans
 l'environnement du systeme a toujours priorite sur ce fichier.
 
-En ligne, trois reglages sont obligatoires : `DJANGO_DEBUG=0`,
-`DJANGO_SECRET_KEY` et `DJANGO_ALLOWED_HOSTS`. Sans eux, l'application refuse
-de demarrer avec un message explicite plutot que de tourner en mode insouciant.
+En ligne, quatre reglages sont obligatoires : `DJANGO_DEBUG=0`,
+`DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` et `EMAIL_HOST` (pour l'email de
+reinitialisation du mot de passe). Sans eux, l'application refuse de demarrer
+avec un message explicite plutot que de tourner en mode insouciant.
 
 Generer une cle secrete :
 
@@ -155,7 +156,7 @@ Panel d'administration : http://127.0.0.1:8000/admin/ (connexion par email).
 python manage.py test
 ```
 
-164 tests, doivent être verts avant chaque envoi sur GitHub. Une CI les
+230 tests, doivent être verts avant chaque envoi sur GitHub. Une CI les
 rejoue à chaque push (`.github/workflows/tests.yml`), avec
 `check --deploy`.
 
@@ -227,12 +228,25 @@ automatiquement par la migration.
 
 ## Mot de passe oublié et comptes
 
-Il n'y a pas d'email sortant. Le membre dépose une demande sur
-`/mot-de-passe-oublie/` ; elle apparaît dans **Panel → Demandes d'accès**. Une
-Divinité vérifie l'identité sur WhatsApp, puis génère un mot de passe
-provisoire depuis la fiche du membre. Ce mot de passe **ne donne pas le
-compte** : la personne doit en choisir un autre dès sa connexion (elle est
-redirigée vers l'écran de changement).
+Le parcours normal passe par email. Le membre saisit son adresse sur
+`/mot-de-passe-oublie/` ; l'application envoie un lien qui permet de choisir
+un nouveau mot de passe. La réponse est la même que l'adresse existe ou non,
+pour ne pas révéler qui est inscrit.
+
+- **En local** (`EMAIL_HOST` vide) : les emails s'affichent dans la console
+du serveur, aucun message ne part vraiment.
+- **En ligne** : `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
+`EMAIL_HOST_PASSWORD` et `DEFAULT_FROM_EMAIL` sont à régler dans `.env` (voir
+`.env.example` et `docs/deploiement.md`). Avec Gmail, il faut un **mot de
+passe d'application**, jamais le mot de passe du compte. Sans `EMAIL_HOST`,
+l'application refuse de démarrer.
+
+Un membre qui n'a plus accès à son email peut demander l'aide de l'équipe sur
+`/mot-de-passe-oublie/sans-email/`. La demande apparaît dans **Panel →
+Demandes d'accès**. Une Divinité vérifie l'identité sur WhatsApp, puis génère
+un mot de passe provisoire depuis la fiche du membre. Ce mot de passe **ne
+donne pas le compte** : la personne doit en choisir un autre dès sa connexion
+(elle est redirigée vers l'écran de changement).
 
 Une Divinité ne peut pas réinitialiser le mot de passe d'une autre Divinité :
 seule Safir le peut, et jamais le sien par ce chemin.
