@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Supprimer {{ pack.nom }} — Aphrodite{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Supprimer « {{ pack.nom }} » ?</h1>
+  {% if a_garder %}
+    <div class="alerte">Ce pack ne peut pas être supprimé : {% if nb_achats %}{{ nb_achats }} membre{{ nb_achats|pluralize }} l'{{ nb_achats|pluralize:"a,ont" }} acheté{% endif %}{% if nb_achats and pack.item.signalements.exists %} et {% endif %}{% if pack.item.signalements.exists %}il est signalé{% endif %}. Dépublie-le pour qu'il ne soit plus en vente ; les acheteurs gardent leur téléchargement.</div>
+    <a class="btn lien" href="{% url 'pack_detail' pack.pk %}">← Retour au pack</a>
+  {% else %}
+    <p>Le pack et tous ses stickers seront effacés. Cette action est définitive.</p>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" class="btn danger">Supprimer définitivement</button>
+    </form>
+    <p><a href="{% url 'pack_detail' pack.pk %}">← Annuler</a></p>
+  {% endif %}
+</section>
+{% endblock %}

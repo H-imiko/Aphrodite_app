@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Importer un pack de stickers — Aphrodite{% endblock %}
+{% block content %}
+<header class="entete-page">
+  <div>
+    <h1>Importer un pack de stickers</h1>
+    <p class="muted">Colle un lien Telegram, .wastickers ou ZIP. Les stickers sont convertis au format WhatsApp et découpés par 30.</p>
+  </div>
+  <a class="petit" href="{% url 'mes_packs' %}">← Mes packs</a>
+</header>
+
+<section class="card">
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alerte">{{ form.non_field_errors }}</div>{% endif %}
+    {% include "partials/champ.html" with champ=form.url %}
+    <p class="muted petit-texte">Lien Telegram public : t.me/addstickers/NomDuPack. Fichier : adresse directe qui finit par .wastickers ou .zip. 300 stickers au maximum par import.</p>
+    <button type="submit" class="btn">Télécharger le pack</button>
+  </form>
+</section>
+
+<section class="card mt-16">
+  <h2>Ce qui se passe ensuite</h2>
+  <ol>
+    <li>Le site télécharge le pack et l'enregistre en privé.</li>
+    <li>Tu peux renommer chaque pack et fixer son prix en Cubis.</li>
+    <li>Tu choisis de le publier dans la boutique ou de le garder privé.</li>
+    <li>Un acheteur voit tous les stickers, paie en Cubis et télécharge le pack pour WhatsApp.</li>
+  </ol>
+  <p class="muted petit-texte">Un lien de plus de 30 stickers est découpé en plusieurs packs : « Nom (1/4) », « Nom (2/4) », etc. Tu publies ceux que tu veux. Les stickers animés Telegram sont acceptés ; les stickers vidéo ne le sont pas encore.</p>
+</section>
+{% endblock %}

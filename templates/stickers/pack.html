@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ pack.nom }} — Stickers — Aphrodite{% endblock %}
+{% block content %}
+<header class="entete-page">
+  <div>
+    <h1>{{ pack.nom }}</h1>
+    <p class="muted">{{ pack.stickers.count }} sticker{{ pack.stickers.count|pluralize }} · {% if pack.est_publie %}publié dans la boutique · <img class="cb" src="{% static 'images/cube_cubis.svg' %}" alt="Cubis"> {{ pack.prix_cubis }}{% elif pack.item %}dépublié{% else %}privé{% endif %}</p>
+  </div>
+  {% if proprietaire %}<a class="petit" href="{% url 'mes_packs' %}">← Mes packs</a>{% else %}<a class="petit" href="{% url 'inventaire' %}">← Inventaire</a>{% endif %}
+</header>
+
+<section class="card">
+  <div class="grille-stickers">
+    {% for s in pack.stickers.all %}<img src="{% url 'sticker_image' s.pk %}" alt="Sticker {{ forloop.counter }}" loading="lazy">{% endfor %}
+  </div>
+  <a class="btn lien" href="{% url 'pack_telecharger' pack.pk %}">Télécharger pour WhatsApp</a>
+  <div class="card mt-12">
+    <p><strong>Ajouter à WhatsApp (Messenger ou Business)</strong></p>
+    <ol>
+      <li>Télécharge le fichier .wastickers sur ton téléphone.</li>
+      <li>Ouvre-le avec une application de stickers (par exemple Sticker Maker Studio sur iPhone, Sticker Maker sur Android).</li>
+      <li>Dans cette application, touche « Ajouter à WhatsApp » et choisis WhatsApp ou WhatsApp Business.</li>
+    </ol>
+    <p class="muted petit-texte">WhatsApp n'accepte un pack que par ce chemin : un site web ne peut pas l'installer directement.</p>
+  </div>
+</section>
+
+{% if proprietaire %}
+<section class="card mt-16">
+  <h2>Gérer le pack</h2>
+  {% if pack.item and pack.item.masque_moderation %}<div class="alerte">Ce pack a été masqué par la modération. Contacte une Divinité.</div>{% endif %}
+  <form method="post" action="{% url 'pack_enregistrer' pack.pk %}" class="form-article">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alerte">{{ form.non_field_errors }}</div>{% endif %}
+    {% include "partials/champ.html" with champ=form.nom %}
+    {% include "partials/champ.html" with champ=form.prix_cubis %}
+    <button type="submit" class="btn">Enregistrer</button>
+  </form>
+  <div class="actions-article mt-12">
+    {% if pack.est_publie %}
+      <form method="post" action="{% url 'pack_depublier' pack.pk %}" class="inline">
+        {% csrf_token %}<button type="submit" class="petit">Dépublier</button>
+      </form>
+      {% if pack.item_id %}<a class="petit" href="{% url 'article' pack.item_id %}">Voir dans la boutique</a>{% endif %}
+    {% else %}
+      <form method="post" action="{% url 'pack_publier' pack.pk %}" class="inline">
+        {% csrf_token %}<button type="submit" class="btn">Publier dans la boutique</button>
+      </form>
+    {% endif %}
+    <a class="petit" href="{% url 'pack_supprimer' pack.pk %}">Supprimer</a>
+  </div>
+  {% if nb_achats %}<p class="muted">{{ nb_achats }} achat{{ nb_achats|pluralize }}</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

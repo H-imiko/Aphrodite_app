@@ -330,3 +330,24 @@ Autres points trouvés pendant le même audit :
   fixe (`2026-11`) puisqu'ils passent `--mois 2026-11` à la commande.
 - **Vérification** : 14 tests `apps.creators` OK, suite complète 230 tests OK,
   `check --deploy` propre, aucune migration manquante.
+
+### Packs de stickers : import, vente et téléchargement WhatsApp — 20 décembre 2026
+
+- **Demande** : télécharger des packs de stickers depuis un lien Telegram,
+  `.wastickers` ou ZIP, renommer le pack, choisir de le publier ou non, le
+  vendre en Cubis ; l'acheteur voit tous les stickers avant d'acheter et
+  récupère le pack pour WhatsApp.
+- **Réalisation** : nouvelle app `apps/stickers` (`PackStickers`, `Sticker`).
+  Découpage par 30 (« Nom (1/3) »), fichiers conservés dans `private_media`,
+  `.wastickers` au format Sticker Maker plus `contents.json`, vente par un
+  article de boutique `stickers` (mêmes achats, inventaire, signalements et
+  modération). Telegram passe par l'API Bot (`TELEGRAM_BOT_TOKEN`) ; les
+  stickers animés `.tgs` sont convertis via `rlottie-python` ; les stickers
+  vidéo sont refusés avec un message clair. Liens http(s) publics uniquement
+  (adresses privées refusées, tailles et nombre de stickers plafonnés).
+- **Limite connue** : aucun site web ne peut installer un pack directement
+  dans WhatsApp. L'acheteur télécharge le `.wastickers`, l'ouvre avec une
+  application de stickers (Sticker Maker Studio sur iPhone, Sticker Maker sur
+  Android), puis touche « Ajouter à WhatsApp » (Messenger ou Business).
+- **Vérification** : 39 tests `apps.stickers`, suite complète 269 tests,
+  `check --deploy` propre, migration `stickers/0001_initial` livrée.

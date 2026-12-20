@@ -8,6 +8,7 @@ urlpatterns = [
     path('', include('apps.accounts.urls')),
     path('', include('apps.economy.urls')),
     path('', include('apps.shop.urls')),
+    path('', include('apps.stickers.urls')),
     path('', include('apps.inventory.urls')),
     path('', include('apps.creators.urls')),
     path('', include('apps.moderation.urls')),

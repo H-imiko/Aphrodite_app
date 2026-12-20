@@ -364,3 +364,14 @@
 button.case-mine:hover { border-color: var(--line-fort); background: rgba(255, 46, 147, .12); }
 .case-mine.ouverte { background: rgba(255, 46, 147, .14); border-color: var(--line-fort); }
 .case-mine.mine { background: rgba(255, 80, 80, .22); border-color: rgba(255, 80, 80, .5); }
+
+/* ===== Packs de stickers ===== */
+.grille-stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px; margin: 10px 0 14px; }
+.grille-stickers img { width: 100%; aspect-ratio: 1; object-fit: contain;
+  background: rgba(255, 255, 255, .05); border: 1px solid var(--line);
+  border-radius: 12px; padding: 4px; }
+.ligne-pack { display: flex; align-items: center; gap: 10px; }
+.vignette-pack { width: 46px; height: 46px; object-fit: contain; flex-shrink: 0;
+  background: rgba(255, 255, 255, .05); border: 1px solid var(--line);
+  border-radius: 10px; padding: 2px; }

@@ -22,6 +22,7 @@ LIMITES = {
     "signalement": (10, 600),
     "transfert": (20, 600),
     "tresor": (30, 600),
+    "stickers_import": (10, 600),
     "mot_de_passe_oublie": (5, 900),
 }
 

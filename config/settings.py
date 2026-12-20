@@ -133,6 +133,7 @@ INSTALLED_APPS = [
     'apps.accounts',
     'apps.economy',
     'apps.shop',
+    'apps.stickers',
     'apps.inventory',
     'apps.creators',
     'apps.moderation',
@@ -308,6 +309,12 @@ LOGIN_URL = 'connexion'
 LOGIN_REDIRECT_URL = 'boutique'
 LOGOUT_REDIRECT_URL = 'connexion'
 PRIVATE_MEDIA_ROOT = BASE_DIR / 'private_media'
+# Packs de stickers : jeton du bot Telegram (secret, jamais dans le depot),
+# nombre de stickers par pack et limites d'import.
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+STICKERS_PAR_PACK = 30
+STICKERS_MAX_IMPORT = 300
+STICKERS_TAILLE_MAX_SOURCE = 40 * 1024 * 1024
 # Dossier des sauvegardes de la base (non versionne).
 SAUVEGARDES_DIR = Path(os.environ.get("DJANGO_SAUVEGARDES_DIR", "") or BASE_DIR / "sauvegardes")
 # Plafonds du Tresor : Safir (superutilisatrice) est seule a pouvoir
@@ -351,6 +358,7 @@ LIMITES = {
     "transfert": (20, 600),
     "tresor": (30, 600),
     "jeu": (30, 600),
+    "stickers_import": (10, 600),
     "mot_de_passe_oublie": (5, 900),
 }
 PRIX_CONSEILLES = {

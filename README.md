@@ -156,7 +156,7 @@ Panel d'administration : http://127.0.0.1:8000/admin/ (connexion par email).
 python manage.py test
 ```
 
-230 tests, doivent être verts avant chaque envoi sur GitHub. Une CI les
+269 tests, doivent être verts avant chaque envoi sur GitHub. Une CI les
 rejoue à chaque push (`.github/workflows/tests.yml`), avec
 `check --deploy`.
 
@@ -225,6 +225,32 @@ Les avatars et bannières ne sont plus dans `media/` : ils sont stockés dans
 fichier n'est pas accessible par sa seule URL en `/media/`, et la vue pose
 `X-Robots-Tag: noindex`. Cela vaut aussi pour les photos anciennes, déplacées
 automatiquement par la migration.
+
+## Packs de stickers
+
+Un membre connecté importe un pack depuis `/stickers/importer/` :
+
+- lien de pack Telegram public (`t.me/addstickers/...`), via l'API Bot
+  (nécessite `TELEGRAM_BOT_TOKEN`, jeton d'un bot créé avec @BotFather) ;
+- adresse directe d'un fichier `.wastickers` ou `.zip`.
+
+Chaque sticker est converti en WebP 512 × 512 (100 Ko maximum en statique,
+500 Ko en animé). Les stickers animés Telegram (`.tgs`) sont convertis ; les
+stickers vidéo ne sont pas encore acceptés. Un pack contient 30 stickers au
+plus : un import plus long est découpé en « Nom (1/30) », etc. Limites :
+300 stickers par import, 40 Mo par fichier, 10 imports par 10 minutes.
+
+Le membre renomme chaque pack, fixe son prix en Cubis, puis le publie (vente
+libre, sans validation) ou le garde privé. La vente passe par un article de la
+boutique (catégorie Stickers) : achat, inventaire, likes, signalements et
+modération sont les mêmes que pour le reste. Tous les stickers sont visibles
+avant l'achat ; l'acheteur télécharge ensuite un fichier `.wastickers`.
+
+WhatsApp n'accepte un pack que par une application de stickers installée sur
+le téléphone (Sticker Maker Studio sur iPhone, Sticker Maker sur Android) :
+le bouton « Télécharger pour WhatsApp » donne le `.wastickers`, à ouvrir avec
+cette application puis « Ajouter à WhatsApp » (Messenger ou Business). Un site
+web ne peut pas installer un pack directement dans WhatsApp.
 
 ## Mot de passe oublié et comptes
 

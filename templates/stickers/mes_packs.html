@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Mes packs de stickers — Aphrodite{% endblock %}
+{% block content %}
+<header class="entete-page">
+  <div>
+    <h1>Mes packs de stickers</h1>
+    <p class="muted">Importe un pack Telegram, .wastickers ou ZIP. Un pack = 30 stickers.</p>
+  </div>
+  <a class="btn" href="{% url 'importer_pack' %}">+ Importer un pack</a>
+</header>
+
+<section class="card mt-16">
+  {% for p in packs %}
+    <div class="ligne">
+      <div class="ligne-pack">
+        {% if p.premier %}<img class="vignette-pack" src="{% url 'sticker_image' p.premier.pk %}" alt="">{% endif %}
+        <div>
+          <a href="{% url 'pack_detail' p.pk %}"><strong>{{ p.nom }}</strong></a><br>
+          <span class="muted">{{ p.stickers.count }} sticker{{ p.stickers.count|pluralize }} · {% if p.est_publie %}publié · <img class="cb" src="{% static 'images/cube_cubis.svg' %}" alt="Cubis"> {{ p.prix_cubis }}{% elif p.item %}dépublié{% else %}privé{% endif %}</span>
+        </div>
+      </div>
+      <div class="actions-article">
+        <a class="petit" href="{% url 'pack_detail' p.pk %}">Gérer</a>
+        {% if p.est_publie %}<a class="petit" href="{% url 'article' p.item_id %}">Voir</a>{% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <p class="muted">Tu n'as encore aucun pack. <a href="{% url 'importer_pack' %}">Importe ton premier pack</a>.</p>
+  {% endfor %}
+</section>
+<p><a class="petit" href="{% url 'boutique' %}?categorie=stickers">Voir les packs en vente dans la boutique</a></p>
+{% endblock %}

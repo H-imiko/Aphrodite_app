@@ -2,7 +2,27 @@
 {% load static %}
 {% block content %}
 <section class="card">
-  {% if est_media %}
+  {% if pack %}
+    <h2>Les {{ pack.stickers.count }} stickers du pack</h2>
+    <div class="grille-stickers">
+      {% for s in pack.stickers.all %}<img src="{% url 'sticker_image' s.pk %}" alt="Sticker {{ forloop.counter }} sur {{ pack.stickers.count }}" loading="lazy">{% endfor %}
+    </div>
+    {% if acces %}
+      <a class="btn lien" href="{% url 'pack_telecharger' pack.pk %}">Télécharger pour WhatsApp</a>
+      <div class="card mt-12">
+        <p><strong>Ajouter à WhatsApp (Messenger ou Business)</strong></p>
+        <ol>
+          <li>Télécharge le fichier .wastickers sur ton téléphone.</li>
+          <li>Ouvre-le avec une application de stickers (par exemple Sticker Maker Studio sur iPhone, Sticker Maker sur Android).</li>
+          <li>Dans cette application, touche « Ajouter à WhatsApp » et choisis WhatsApp ou WhatsApp Business.</li>
+        </ol>
+        <p class="muted petit-texte">WhatsApp n'accepte un pack que par ce chemin : un site web ne peut pas l'installer directement.</p>
+      </div>
+      {% if est_proprietaire %}<p><a class="petit" href="{% url 'pack_detail' pack.pk %}">Gérer le pack</a></p>{% endif %}
+    {% else %}
+      <p class="muted">Tous les stickers sont visibles ci-dessus. L'achat débloque le fichier prêt pour WhatsApp.</p>
+    {% endif %}
+  {% elif est_media %}
     {% if article.apercu %}<img class="grand" src="{{ article.apercu.url }}" alt="">{% endif %}
     {% if article.categorie == "audio" %}
       {% if acces %}

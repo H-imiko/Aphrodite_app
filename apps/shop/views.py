@@ -94,8 +94,11 @@ def article(request, pk):
     possede = InventoryItem.objects.filter(
         proprietaire=request.user, item=item).exists()
     acces = possede or est_proprietaire or request.user.est_divinite
+    from apps.stickers.models import PackStickers
+    pack = (PackStickers.objects.filter(item=item)
+            .prefetch_related("stickers").first())
     return render(request, "shop/article.html", {
-        "article": item, "acces": acces, "possede": possede,
+        "article": item, "acces": acces, "possede": possede, "pack": pack,
         "est_proprietaire": est_proprietaire,
         "est_media": item.categorie in MEDIAS,
         "est_cosmetique": item.categorie in COSMETIQUES,
