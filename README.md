@@ -156,7 +156,7 @@ Panel d'administration : http://127.0.0.1:8000/admin/ (connexion par email).
 python manage.py test
 ```
 
-269 tests, doivent être verts avant chaque envoi sur GitHub. Une CI les
+271 tests, doivent être verts avant chaque envoi sur GitHub. Une CI les
 rejoue à chaque push (`.github/workflows/tests.yml`), avec
 `check --deploy`.
 
@@ -235,8 +235,9 @@ Un membre connecté importe un pack depuis `/stickers/importer/` :
 - adresse directe d'un fichier `.wastickers` ou `.zip`.
 
 Chaque sticker est converti en WebP 512 × 512 (100 Ko maximum en statique,
-500 Ko en animé). Les stickers animés Telegram (`.tgs`) sont convertis ; les
-stickers vidéo ne sont pas encore acceptés. Un pack contient 30 stickers au
+500 Ko en animé). Les stickers animés Telegram (`.tgs`) sont convertis via
+`rlottie-python` ; les stickers vidéo Telegram (`.webm` VP9 avec
+transparence) sont convertis via la bibliothèque `av`. Un pack contient 30 stickers au
 plus : un import plus long est découpé en « Nom (1/30) », etc. Limites :
 300 stickers par import, 40 Mo par fichier, 10 imports par 10 minutes.
 

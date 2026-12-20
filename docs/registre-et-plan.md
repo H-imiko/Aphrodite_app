@@ -351,3 +351,24 @@ Autres points trouvés pendant le même audit :
   Android), puis touche « Ajouter à WhatsApp » (Messenger ou Business).
 - **Vérification** : 39 tests `apps.stickers`, suite complète 269 tests,
   `check --deploy` propre, migration `stickers/0001_initial` livrée.
+
+### Stickers vidéo Telegram acceptés — 20 décembre 2026
+
+- **Demande** : beaucoup de monde aime les stickers animés ; pourquoi les
+  stickers vidéo Telegram sont refusés et peut-on les accepter ?
+- **Raison du refus initial** : Telegram range les stickers vidéo en `.webm`
+  (VP9 avec transparence) alors que WhatsApp attend du WebP animé. Pillow ne
+  lit pas le WebM ; il fallait une bibliothèque de décodage vidéo.
+- **Réalisation** : ajout de `av` (PyAV, roue autonome sans ffmpeg système)
+  à `requirements.txt`. `_webm_vers_webp` décode la vidéo avec le décodeur
+  `libvpx` (seul à exposer le plan alpha), lit la transparence dans le 4e
+  plan, passe chaque image sur le canevas 512 × 512 et produit un WebP animé
+  avec le même encodeur que les `.tgs`. Les `.webm` sont aussi reconnus dans
+  les archives ZIP / `.wastickers`. Garde-fous : 4096 px par côté, 300 images,
+  10 secondes, WebP animé plafonné à 500 Ko. Message clair si la vidéo est
+  illisible ou si le serveur n'a pas `av`.
+- **Vérification** : 41 tests `apps.stickers` (dont sticker vidéo Telegram
+  converti avec transparence), suite complète 271 tests, `check --deploy`
+  propre, aucune migration manquante. Au passage, Pillow perdait le canal
+  alpha des WebP animés (y compris ceux des `.tgs`) : le conteneur animé est
+  désormais assemblé directement (images statiques transparentes + ANMF).

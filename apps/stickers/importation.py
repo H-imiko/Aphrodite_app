@@ -2,7 +2,9 @@
 
 Sources acceptées : lien de pack Telegram public (API Bot), fichier
 .wastickers et archive ZIP. Chaque sticker est converti en WebP 512 x 512
-(100 Ko maximum en statique, 500 Ko en animé) pour WhatsApp.
+(100 Ko maximum en statique, 500 Ko en animé) pour WhatsApp. Les stickers
+animés Telegram (.tgs) passent par rlottie-python ; les stickers vidéo
+Telegram (.webm VP9 avec transparence) passent par la bibliothèque av.
 
 Règles de sécurité :
 - seuls les liens http(s) vers un hôte public sont ouverts (pas d'adresse
@@ -16,6 +18,7 @@ import json
 import os
 import re
 import socket
+import struct
 import tempfile
 import zipfile
 from urllib.error import HTTPError, URLError
@@ -35,6 +38,10 @@ OCTETS_STICKER_TELEGRAM_MAX = 5 * 1024 * 1024
 OCTETS_ZIP_MAX = 80 * 1024 * 1024
 ENTREES_ZIP_MAX = 600
 TELEGRAM_HOTE = "api.telegram.org"
+MAGIE_EBML = b"\x1a\x45\xdf\xa3"
+DIMENSION_WEBM_MAX = 4096
+IMAGES_WEBM_MAX = 300
+DUREE_WEBM_MAX = 10000
 
 MOTIF_TELEGRAM = re.compile(
     r"^https?://(?:www\.)?(?:t\.me|telegram\.me|telegram\.dog)"
@@ -205,6 +212,77 @@ def _statique_vers_webp(image):
     raise ErreurImport("Un des stickers dépasse 100 Ko même compressé.")
 
 
+def _morceaux_webp(donnees):
+    if donnees[:4] != b"RIFF" or donnees[8:12] != b"WEBP":
+        raise ValueError("WebP")
+    morceaux, i = {}, 12
+    while i + 8 <= len(donnees):
+        etiquette = donnees[i:i + 4]
+        taille = struct.unpack("<I", donnees[i + 4:i + 8])[0]
+        morceaux[etiquette] = donnees[i + 8:i + 8 + taille]
+        i += 8 + taille + (taille % 2)
+    return morceaux
+
+
+def _animer_webp(images, durees, qualite):
+    """Assemble un WebP animé transparent (RIFF : VP8X, ANIM, ANMF).
+
+    Pillow perd le canal alpha en écrivant un WebP animé ; chaque image est
+    donc encodée en WebP statique (qui garde l'alpha) puis emballée à la main.
+    """
+    largeur, hauteur = images[0].size
+    anmf = b""
+    for image, duree in zip(images, durees):
+        tampon = io.BytesIO()
+        image.convert("RGBA").save(tampon, "WEBP", quality=qualite, method=4)
+        morceaux = _morceaux_webp(tampon.getvalue())
+        if b"VP8 " in morceaux:
+            etiquette, corps = b"VP8 ", morceaux[b"VP8 "]
+        else:
+            etiquette, corps = b"VP8L", morceaux.get(b"VP8L", b"")
+        bloc = b""
+        if b"ALPH" in morceaux:
+            alpha = morceaux[b"ALPH"]
+            bloc += b"ALPH" + struct.pack("<I", len(alpha)) + alpha
+            if len(alpha) % 2:
+                bloc += b"\x00"
+        bloc += etiquette + struct.pack("<I", len(corps)) + corps
+        if len(corps) % 2:
+            bloc += b"\x00"
+        entete = b"".join([
+            (0).to_bytes(3, "little"), (0).to_bytes(3, "little"),
+            (largeur - 1).to_bytes(3, "little"),
+            (hauteur - 1).to_bytes(3, "little"),
+            int(duree).to_bytes(3, "little"), bytes([0x02]),
+        ])
+        anmf += (b"ANMF" + struct.pack("<I", len(entete) + len(bloc))
+                 + entete + bloc)
+    vp8x = (b"\x12\x00\x00\x00"
+            + (largeur - 1).to_bytes(3, "little")
+            + (hauteur - 1).to_bytes(3, "little"))
+    corps = (b"VP8X" + struct.pack("<I", len(vp8x)) + vp8x
+             + b"ANIM" + struct.pack("<I", 6)
+             + b"\x00\x00\x00\x00" + struct.pack("<H", 0) + anmf)
+    return b"RIFF" + struct.pack("<I", 4 + len(corps)) + b"WEBP" + corps
+
+
+def _encoder_anime(images, durees, qualite_max=85):
+    if len(images) == 1:
+        return _statique_vers_webp(images[0])
+    images, durees = list(images), list(durees)
+    for _ in range(3):
+        for qualite in range(qualite_max, 4, -5):
+            donnees = _animer_webp(images, durees, qualite)
+            if len(donnees) <= POIDS_ANIME_MAX:
+                return donnees
+        if len(images) < 4:
+            break
+        images = images[::2]
+        durees = [d * 2 for d in durees[::2]]
+        qualite_max = 70
+    raise ErreurImport("Un des stickers animés dépasse 500 Ko même compressé.")
+
+
 def _anime_vers_webp(image):
     nb_images = getattr(image, "n_frames", 1)
     if nb_images <= 1:
@@ -220,14 +298,7 @@ def _anime_vers_webp(image):
     if total > 10000:
         echelle = 10000 / total
         durees = [max(8, int(d * echelle)) for d in durees]
-    for qualite in range(85, 4, -5):
-        tampon = io.BytesIO()
-        images[0].save(tampon, "WEBP", save_all=True,
-                       append_images=images[1:], duration=durees, loop=0,
-                       quality=qualite, method=4)
-        if len(tampon.getvalue()) <= POIDS_ANIME_MAX:
-            return tampon.getvalue()
-    raise ErreurImport("Un des stickers animés dépasse 500 Ko même compressé.")
+    return _encoder_anime(images, durees)
 
 
 def _tgs_vers_webp(donnees):
@@ -257,17 +328,7 @@ def _tgs_vers_webp(donnees):
             i += pas
         if not images:
             raise ErreurImport("Un des stickers animés est illisible.")
-        if len(images) == 1:
-            return _statique_vers_webp(images[0])
-        for qualite in range(80, 4, -5):
-            tampon = io.BytesIO()
-            images[0].save(tampon, "WEBP", save_all=True,
-                           append_images=images[1:], duration=durees, loop=0,
-                           quality=qualite, method=4)
-            if len(tampon.getvalue()) <= POIDS_ANIME_MAX:
-                return tampon.getvalue()
-        raise ErreurImport(
-            "Un des stickers animés dépasse 500 Ko même compressé.")
+        return _encoder_anime(images, durees, qualite_max=80)
     except ErreurImport:
         raise
     except Exception:
@@ -286,7 +347,100 @@ def _tgs_vers_webp(donnees):
                 pass
 
 
+def _cadre_webm_vers_image(cadre):
+    """Convertit une image décodée WebM en RGBA (alpha lu dans le 4e plan)."""
+    largeur, hauteur = cadre.width, cadre.height
+    alpha = None
+    if len(cadre.planes) >= 4:
+        plan = cadre.planes[3]
+        brut = bytes(plan)
+        pas = plan.line_size
+        if pas >= largeur and len(brut) >= pas * hauteur:
+            bande = Image.frombytes("L", (pas, hauteur),
+                                    brut[:pas * hauteur])
+            alpha = bande.crop((0, 0, largeur, hauteur))
+    image = cadre.reformat(format="rgb24").to_image().convert("RGBA")
+    if alpha is not None:
+        image.putalpha(alpha)
+    return image
+
+
+def _webm_vers_webp(donnees):
+    """Convertit un sticker vidéo Telegram (.webm VP9 alpha) en WebP animé."""
+    try:
+        import av
+    except ImportError:
+        raise ErreurImport(
+            "Un des stickers vidéo n'a pas pu être converti : la bibliothèque "
+            "de conversion vidéo n'est pas installée sur le serveur.")
+    conteneur = None
+    try:
+        conteneur = av.open(io.BytesIO(donnees), format="webm")
+        if not conteneur.streams.video:
+            raise ErreurImport("Un des stickers vidéo est illisible.")
+        flux = conteneur.streams.video[0]
+        codec = flux.codec_context.name
+        decodeur_nom = {"vp9": "libvpx-vp9", "vp8": "libvpx"}.get(codec)
+        if not decodeur_nom:
+            raise ErreurImport(
+                "Un des stickers vidéo utilise un format non pris en charge.")
+        largeur = flux.codec_context.width
+        hauteur = flux.codec_context.height
+        if (not largeur or not hauteur or largeur > DIMENSION_WEBM_MAX
+                or hauteur > DIMENSION_WEBM_MAX):
+            raise ErreurImport(
+                "Un des stickers vidéo a une taille non prise en charge.")
+        decodeur = av.CodecContext.create(decodeur_nom, "r")
+        decodeur.width = largeur
+        decodeur.height = hauteur
+        decodeur.pix_fmt = "yuva420p"
+        fps = float(flux.average_rate or 0) or 30.0
+        pas = max(1, int(round(fps / 25)))
+        duree = max(10, min(500, int(round(1000 * pas / fps))))
+        images, durees, etat = [], [], {"total": 0, "vus": 0}
+
+        def retenir(cadre):
+            if etat["vus"] % pas == 0:
+                image = _cadre_webm_vers_image(cadre)
+                images.append(_sur_canevas(image))
+                durees.append(duree)
+                etat["total"] += duree
+            etat["vus"] += 1
+            return (len(images) >= IMAGES_WEBM_MAX
+                    or etat["total"] >= DUREE_WEBM_MAX)
+
+        fini = False
+        for paquet in conteneur.demux(flux):
+            if not paquet.size:
+                continue
+            for cadre in decodeur.decode(paquet):
+                if retenir(cadre):
+                    fini = True
+                    break
+            if fini:
+                break
+        if not fini:
+            for cadre in decodeur.decode(None):
+                if retenir(cadre):
+                    break
+        if not images:
+            raise ErreurImport("Un des stickers vidéo est illisible.")
+        return _encoder_anime(images, durees)
+    except ErreurImport:
+        raise
+    except Exception:
+        raise ErreurImport("Un des stickers vidéo n'a pas pu être converti.")
+    finally:
+        if conteneur is not None:
+            try:
+                conteneur.close()
+            except Exception:
+                pass
+
+
 def _image_vers_webp(donnees):
+    if donnees[:4] == MAGIE_EBML:
+        return _webm_vers_webp(donnees)
     try:
         image = Image.open(io.BytesIO(donnees))
         image.load()
@@ -319,16 +473,14 @@ def importer_telegram(nom_set):
     titre = resultat.get("title") or nom_set
     webps = []
     for sticker in stickers:
-        if sticker.get("is_video"):
-            raise ErreurImport(
-                "Ce pack Telegram contient des stickers vidéo, pas encore "
-                "pris en charge.")
         info = _appel_telegram("getFile", {"file_id": sticker.get("file_id", "")})
         chemin = info.get("file_path")
         if not chemin:
             raise ErreurImport("Un sticker Telegram n'a pas pu être téléchargé.")
         donnees = _fichier_telegram(chemin)
-        if sticker.get("is_animated"):
+        if sticker.get("is_video"):
+            webps.append(_webm_vers_webp(donnees))
+        elif sticker.get("is_animated"):
             webps.append(_tgs_vers_webp(donnees))
         else:
             webps.append(_image_vers_webp(donnees))
@@ -337,7 +489,7 @@ def importer_telegram(nom_set):
 
 def _extension_image(nom):
     return os.path.splitext(nom)[1].lower() in (
-        ".webp", ".png", ".jpg", ".jpeg", ".gif")
+        ".webp", ".png", ".jpg", ".jpeg", ".gif", ".webm")
 
 
 def _nom_technique(nom):

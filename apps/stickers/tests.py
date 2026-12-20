@@ -50,6 +50,34 @@ def zip_octets(fichiers):
     return tampon.getvalue()
 
 
+def webm_alpha():
+    """Petit sticker vidéo Telegram : WebM VP9 avec transparence."""
+    import av
+    taille = 128
+    tampon = io.BytesIO()
+    with av.open(tampon, mode="w", format="webm") as conteneur:
+        flux = conteneur.add_stream("libvpx-vp9", rate=10)
+        flux.codec_context.width = taille
+        flux.codec_context.height = taille
+        flux.codec_context.pix_fmt = "yuva420p"
+        flux.codec_context.options = {"lossless": "1"}
+        for n in range(3):
+            image = Image.new("RGBA", (taille, taille), (0, 0, 0, 0))
+            for x in range(40 + n * 8, 88 + n * 8):
+                for y in range(40, 88):
+                    image.putpixel((x, y), (220, 40, 40, 255))
+            cadre = av.VideoFrame(taille, taille, "rgba")
+            cadre.planes[0].update(image.tobytes())
+            cadre.pts = n
+            yuv = cadre.reformat(format="yuva420p", width=taille,
+                                 height=taille)
+            for paquet in flux.encode(yuv):
+                conteneur.mux(paquet)
+        for paquet in flux.encode():
+            conteneur.mux(paquet)
+    return tampon.getvalue()
+
+
 def tgs_minimal():
     lottie = {
         "v": "5.5.2", "fr": 30, "ip": 0, "op": 30, "w": 512, "h": 512,
@@ -260,6 +288,8 @@ class TelegramTests(MediaTemporaireMixin, TestCase):
             raise AssertionError(methode)
 
         def fichier(chemin):
+            if video:
+                return webm_alpha()
             return tgs_minimal() if anime else png((20, 200, 90))
 
         return appel, fichier, appels
@@ -309,16 +339,49 @@ class TelegramTests(MediaTemporaireMixin, TestCase):
         image = Image.open(io.BytesIO(webps[0]))
         self.assertEqual(image.format, "WEBP")
         self.assertEqual(image.size, (512, 512))
+        self.assertTrue(image.is_animated)
+        image.seek(0)
+        self.assertEqual(image.convert("RGBA").getpixel((10, 10))[3], 0)
 
     @override_settings(TELEGRAM_BOT_TOKEN="jeton-de-test")
-    def test_pack_telegram_video_refuse(self):
+    def test_pack_telegram_video_converti_en_webp_anime(self):
         appel, fichier, _ = self._reponses(1, video=True)
         with patch("apps.stickers.importation._appel_telegram",
                    side_effect=appel), \
                 patch("apps.stickers.importation._fichier_telegram",
                       side_effect=fichier):
+            _, _, webps = importer_telegram("MonPack")
+
+        image = Image.open(io.BytesIO(webps[0]))
+        self.assertEqual(image.format, "WEBP")
+        self.assertEqual(image.size, (512, 512))
+        self.assertTrue(image.is_animated)
+        self.assertGreaterEqual(image.n_frames, 2)
+        image.seek(0)
+        frame = image.convert("RGBA")
+        self.assertEqual(frame.getpixel((10, 10))[3], 0)
+        centre = frame.getpixel((256, 256))
+        self.assertGreater(centre[3], 240)
+        self.assertGreater(centre[0], 180)
+
+    @override_settings(TELEGRAM_BOT_TOKEN="jeton-de-test")
+    def test_pack_telegram_video_illisible_message_clair(self):
+        appel, _, _ = self._reponses(1, video=True)
+        with patch("apps.stickers.importation._appel_telegram",
+                   side_effect=appel), \
+                patch("apps.stickers.importation._fichier_telegram",
+                      return_value=b"\x1a\x45\xdf\xa3pas une video"):
             with self.assertRaisesMessage(ErreurImport, "vidéo"):
                 importer_telegram("MonPack")
+
+    def test_zip_avec_webm_converti(self):
+        contenu = zip_octets({"a.webm": webm_alpha(),
+                              "b.png": png((80, 200, 140))})
+        _, webps = importer_archive(contenu, "Mon Pack")
+        self.assertEqual(len(webps), 2)
+        image = Image.open(io.BytesIO(webps[0]))
+        self.assertEqual(image.format, "WEBP")
+        self.assertTrue(image.is_animated)
 
     @override_settings(TELEGRAM_BOT_TOKEN="")
     def test_pack_telegram_sans_jeton_message_clair(self):
